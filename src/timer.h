@@ -1,7 +1,8 @@
 #pragma once
 #include <GLFW/glfw3.h>
+
 class Timer {
-private: 
+private:
 	float prev;
 	float delta;
 public:
@@ -14,7 +15,7 @@ public:
 		delta = current - prev;
 		prev = current;
 	}
-	float deltaS() { return delta; }
-	float deltaMS() { return delta * 0.001f; }
-	float getElapsed() { return static_cast<float>(glfwGetTime()) - prev; }
+	float deltaS() const { return delta; }
+	float deltaMS() const { return delta * 1000.0f; }
+	float getElapsed() const { return static_cast<float>(glfwGetTime()) - prev; }
 };

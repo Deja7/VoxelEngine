@@ -2,11 +2,11 @@
 
 class MouseClickHandler {
 public:
-	bool lclick;
-	bool rclick;
+	bool lclick = false;
+	bool rclick = false;
 
 	void clear() {
-		lclick = 0;
-		rclick = 0;
+		lclick = false;
+		rclick = false;
 	}
 };

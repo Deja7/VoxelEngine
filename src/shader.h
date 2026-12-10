@@ -8,12 +8,19 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 using namespace std;
-class Shader{
-public:
-	unsigned int ID;
 
-	Shader() {}
+class Shader {
+public:
+	unsigned int ID = 0;
+
+	Shader() = default;
 	Shader(string vertexPath, string fragmentPath);
+	~Shader();
+	Shader(const Shader&) = delete;
+	Shader& operator=(const Shader&) = delete;
+	Shader(Shader&& other) noexcept;
+	Shader& operator=(Shader&& other) noexcept;
+
 	void use();
 	void setBool(const string& name, bool value);
 	void setInt(const string& name, int value);

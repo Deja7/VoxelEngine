@@ -1,12 +1,12 @@
 #include "texture.h"
-#include <vector>
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
+#include <algorithm>
 
-Texture::Texture(string path, int /*off*/) {
-	unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 0);
-	if (!data) cout << "Failed to load texture: " << path << "\n";
+Texture::Texture(string path, int) {
+	unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 4);
+	if (!data) {
+		cout << "Failed to load texture: " << path << "\n";
+		return;
+	}
 	glGenTextures(1, &ID);
 	glBindTexture(GL_TEXTURE_2D, ID);
 
@@ -15,14 +15,51 @@ Texture::Texture(string path, int /*off*/) {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0,
-		GL_RGB, GL_UNSIGNED_BYTE, data);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
+		GL_RGBA, GL_UNSIGNED_BYTE, data);
 	glGenerateMipmap(GL_TEXTURE_2D);
+	glBindTexture(GL_TEXTURE_2D, 0);
 
 	stbi_image_free(data);
 }
 
+Texture::~Texture() {
+	if (ID != 0) {
+		glDeleteTextures(1, &ID);
+	}
+}
+
+Texture::Texture(Texture&& other) noexcept
+	: width(other.width), height(other.height), channels(other.channels), ID(other.ID) {
+	other.ID = 0;
+	other.width = 0;
+	other.height = 0;
+	other.channels = 0;
+}
+
+Texture& Texture::operator=(Texture&& other) noexcept {
+	if (this != &other) {
+		if (ID != 0) {
+			glDeleteTextures(1, &ID);
+		}
+		width = other.width;
+		height = other.height;
+		channels = other.channels;
+		ID = other.ID;
+		other.ID = 0;
+		other.width = 0;
+		other.height = 0;
+		other.channels = 0;
+	}
+	return *this;
+}
+
 TextureArray::TextureArray(string prefix, string suffix, vector<string> paths) {
+	width = 16;
+	height = 16;
+	channels = 4;
+	layers = std::max(1, static_cast<int>(paths.size()));
+
 	glGenTextures(1, &ID);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, ID);
 
@@ -31,39 +68,32 @@ TextureArray::TextureArray(string prefix, string suffix, vector<string> paths) {
 	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-	width = 16;
-	height = 16;
-	layers = 512;
 	glTexImage3D(
 		GL_TEXTURE_2D_ARRAY,
 		0,
-		GL_RGB,
+		GL_RGBA8,
 		width,
 		height,
 		layers,
 		0,
-		GL_RGB,
+		GL_RGBA,
 		GL_UNSIGNED_BYTE,
 		nullptr
 	);
 
 	for (size_t i = 0; i < paths.size(); i++) {
 		string path = prefix + paths[i] + suffix;
-		unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 0);
-		if (channels == 1 && data) {
-			unsigned char* nData = static_cast<unsigned char*>(malloc(sizeof(unsigned char) * width * height * 3));
-			for (int j = 0; j < width * height; j++) {
-				unsigned char c = data[j];
-				glm::vec3 cFilter = glm::vec3(0.4f, 0.9f, 0.4f);
-				nData[3 * j] = static_cast<unsigned char>(c * cFilter.x);
-				nData[3 * j + 1] = static_cast<unsigned char>(c * cFilter.y);
-				nData[3 * j + 2] = static_cast<unsigned char>(c * cFilter.z);
-			}
-			stbi_image_free(data);
-			data = nData;
-		}
+		int imgW = 0;
+		int imgH = 0;
+		int imgChannels = 0;
+		unsigned char* data = stbi_load(path.c_str(), &imgW, &imgH, &imgChannels, 4);
 		if (!data) {
 			cout << "Failed to load texture: " << path << "\n";
+			continue;
+		}
+		if (imgW != width || imgH != height) {
+			cout << "Texture size mismatch (" << imgW << "x" << imgH << "): " << path << "\n";
+			stbi_image_free(data);
 			continue;
 		}
 		glTexSubImage3D(
@@ -71,7 +101,7 @@ TextureArray::TextureArray(string prefix, string suffix, vector<string> paths) {
 			0,
 			0, 0, static_cast<GLint>(i),
 			width, height, 1,
-			GL_RGB,
+			GL_RGBA,
 			GL_UNSIGNED_BYTE,
 			data
 		);
@@ -79,4 +109,38 @@ TextureArray::TextureArray(string prefix, string suffix, vector<string> paths) {
 	}
 	glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
+}
+
+TextureArray::~TextureArray() {
+	if (ID != 0) {
+		glDeleteTextures(1, &ID);
+	}
+}
+
+TextureArray::TextureArray(TextureArray&& other) noexcept
+	: width(other.width), height(other.height), channels(other.channels), layers(other.layers), ID(other.ID) {
+	other.ID = 0;
+	other.width = 0;
+	other.height = 0;
+	other.channels = 0;
+	other.layers = 0;
+}
+
+TextureArray& TextureArray::operator=(TextureArray&& other) noexcept {
+	if (this != &other) {
+		if (ID != 0) {
+			glDeleteTextures(1, &ID);
+		}
+		width = other.width;
+		height = other.height;
+		channels = other.channels;
+		layers = other.layers;
+		ID = other.ID;
+		other.ID = 0;
+		other.width = 0;
+		other.height = 0;
+		other.channels = 0;
+		other.layers = 0;
+	}
+	return *this;
 }
