@@ -1,0 +1,12 @@
+grass_side
+grass_top
+stone
+dirt
+sand
+crate_side
+crate_top
+crate_bottom
+bricks
+wood_side
+wood_top
+cobblestone

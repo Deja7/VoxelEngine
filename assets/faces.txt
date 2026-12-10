@@ -1,0 +1,8 @@
+# dirt
+grass_side grass_side grass_side grass_side dirt grass_top
+# stone
+# sand
+crate_side crate_side crate_side crate_side crate_bottom crate_top
+# bricks
+wood_side wood_side wood_side wood_side wood_top wood_top
+# cobblestone
