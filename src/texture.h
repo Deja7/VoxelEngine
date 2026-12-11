@@ -2,9 +2,6 @@
 #include <string>
 #include <vector>
 #include <glad/glad.h>
-#include <iostream>
-#include "stb_image.h"
-using namespace std;
 
 class Texture {
 public:
@@ -14,7 +11,7 @@ public:
 	unsigned int ID = 0;
 
 	Texture() = default;
-	Texture(string path, int off);
+	Texture(const std::string& path, int off);
 	~Texture();
 	Texture(const Texture&) = delete;
 	Texture& operator=(const Texture&) = delete;
@@ -31,7 +28,7 @@ public:
 	unsigned int ID = 0;
 
 	TextureArray() = default;
-	TextureArray(string prefix, string suffix, vector<string> paths);
+	TextureArray(const std::string& prefix, const std::string& suffix, const std::vector<std::string>& paths);
 	~TextureArray();
 	TextureArray(const TextureArray&) = delete;
 	TextureArray& operator=(const TextureArray&) = delete;

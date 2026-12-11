@@ -59,6 +59,12 @@ target_include_directories(simplex_noise SYSTEM PUBLIC
 # Main executable
 add_executable(VoxelEngine
     src/main.cpp
+    src/application.h
+    src/application.cpp
+    src/input.h
+    src/input.cpp
+    src/renderer.h
+    src/renderer.cpp
     src/camera.h
     src/camera.cpp
     src/chunk.h
@@ -68,11 +74,11 @@ add_executable(VoxelEngine
     src/texture.h
     src/texture.cpp
     src/textureDictionary.h
+    src/textureDictionary.cpp
     src/smartmap.h
-    src/smartmap.cpp
     src/timer.h
-    src/mouseClickHandler.h
     src/WaterRender.h
+    src/WaterRender.cpp
 )
 
 target_include_directories(VoxelEngine PRIVATE

@@ -1,10 +1,12 @@
 #include "texture.h"
 #include <algorithm>
+#include <iostream>
+#include "stb_image.h"
 
-Texture::Texture(string path, int) {
+Texture::Texture(const std::string& path, int) {
 	unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 4);
 	if (!data) {
-		cout << "Failed to load texture: " << path << "\n";
+		std::cerr << "Failed to load texture: " << path << "\n";
 		return;
 	}
 	glGenTextures(1, &ID);
@@ -54,7 +56,7 @@ Texture& Texture::operator=(Texture&& other) noexcept {
 	return *this;
 }
 
-TextureArray::TextureArray(string prefix, string suffix, vector<string> paths) {
+TextureArray::TextureArray(const std::string& prefix, const std::string& suffix, const std::vector<std::string>& paths) {
 	width = 16;
 	height = 16;
 	channels = 4;
@@ -82,17 +84,17 @@ TextureArray::TextureArray(string prefix, string suffix, vector<string> paths) {
 	);
 
 	for (size_t i = 0; i < paths.size(); i++) {
-		string path = prefix + paths[i] + suffix;
+		std::string path = prefix + paths[i] + suffix;
 		int imgW = 0;
 		int imgH = 0;
 		int imgChannels = 0;
 		unsigned char* data = stbi_load(path.c_str(), &imgW, &imgH, &imgChannels, 4);
 		if (!data) {
-			cout << "Failed to load texture: " << path << "\n";
+			std::cerr << "Failed to load texture: " << path << "\n";
 			continue;
 		}
 		if (imgW != width || imgH != height) {
-			cout << "Texture size mismatch (" << imgW << "x" << imgH << "): " << path << "\n";
+			std::cerr << "Texture size mismatch (" << imgW << "x" << imgH << "): " << path << "\n";
 			stbi_image_free(data);
 			continue;
 		}

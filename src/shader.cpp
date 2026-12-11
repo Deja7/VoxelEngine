@@ -1,31 +1,34 @@
 #include "shader.h"
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <utility>
 #include <vector>
+#include <glm/gtc/type_ptr.hpp>
 
-#define DIR "shaders/"
+namespace {
+	constexpr const char* SHADER_DIR = "shaders/";
+}
 
-Shader::Shader(string vertexPath, string fragmentPath) {
-	string vCode, fCode;
-	fstream vFile, fFile;
-	stringstream vStream, fStream;
-
-	vFile.open(DIR + vertexPath);
+Shader::Shader(const std::string& vertexPath, const std::string& fragmentPath) {
+	std::ifstream vFile(SHADER_DIR + vertexPath);
 	if (!vFile.is_open()) {
-		std::cerr << "Failed to open vertex shader: " << DIR + vertexPath << "\n";
+		std::cerr << "Failed to open vertex shader: " << SHADER_DIR + vertexPath << "\n";
 		return;
 	}
+	std::stringstream vStream;
 	vStream << vFile.rdbuf();
-	vFile.close();
-	vCode = vStream.str();
+	std::string vCode = vStream.str();
 	const char* vcCode = vCode.c_str();
 
-	fFile.open(DIR + fragmentPath);
+	std::ifstream fFile(SHADER_DIR + fragmentPath);
 	if (!fFile.is_open()) {
-		std::cerr << "Failed to open fragment shader: " << DIR + fragmentPath << "\n";
+		std::cerr << "Failed to open fragment shader: " << SHADER_DIR + fragmentPath << "\n";
 		return;
 	}
+	std::stringstream fStream;
 	fStream << fFile.rdbuf();
-	fFile.close();
-	fCode = fStream.str();
+	std::string fCode = fStream.str();
 	const char* fcCode = fCode.c_str();
 
 	unsigned int vertex = glCreateShader(GL_VERTEX_SHADER);
@@ -77,7 +80,8 @@ Shader::~Shader() {
 	}
 }
 
-Shader::Shader(Shader&& other) noexcept : ID(other.ID) {
+Shader::Shader(Shader&& other) noexcept
+	: uniformCache(std::move(other.uniformCache)), ID(other.ID) {
 	other.ID = 0;
 }
 
@@ -86,32 +90,43 @@ Shader& Shader::operator=(Shader&& other) noexcept {
 		if (ID != 0) {
 			glDeleteProgram(ID);
 		}
+		uniformCache = std::move(other.uniformCache);
 		ID = other.ID;
 		other.ID = 0;
 	}
 	return *this;
 }
 
-void Shader::use() {
+GLint Shader::getUniformLocation(const std::string& name) const {
+	auto it = uniformCache.find(name);
+	if (it != uniformCache.end()) {
+		return it->second;
+	}
+	GLint location = glGetUniformLocation(ID, name.c_str());
+	uniformCache.emplace(name, location);
+	return location;
+}
+
+void Shader::use() const {
 	glUseProgram(ID);
 }
 
-void Shader::setBool(const string& name, bool value) {
-	glUniform1i(glGetUniformLocation(ID, name.c_str()), static_cast<int>(value));
+void Shader::setBool(const std::string& name, bool value) const {
+	glUniform1i(getUniformLocation(name), static_cast<int>(value));
 }
 
-void Shader::setInt(const string& name, int value) {
-	glUniform1i(glGetUniformLocation(ID, name.c_str()), value);
+void Shader::setInt(const std::string& name, int value) const {
+	glUniform1i(getUniformLocation(name), value);
 }
 
-void Shader::setFloat(const string& name, float value) {
-	glUniform1f(glGetUniformLocation(ID, name.c_str()), value);
+void Shader::setFloat(const std::string& name, float value) const {
+	glUniform1f(getUniformLocation(name), value);
 }
 
-void Shader::setMat4(const string& name, glm::mat4 value) {
-	glUniformMatrix4fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, glm::value_ptr(value));
+void Shader::setMat4(const std::string& name, const glm::mat4& value) const {
+	glUniformMatrix4fv(getUniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
 }
 
-void Shader::setVec3(const string& name, glm::vec3 value) {
-	glUniform3fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(value));
+void Shader::setVec3(const std::string& name, const glm::vec3& value) const {
+	glUniform3fv(getUniformLocation(name), 1, glm::value_ptr(value));
 }

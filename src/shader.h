@@ -1,30 +1,29 @@
 #pragma once
-#include <glad/glad.h>
 #include <string>
-#include <iostream>
-#include <fstream>
-#include <sstream>
+#include <unordered_map>
+#include <glad/glad.h>
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-using namespace std;
 
 class Shader {
+private:
+	mutable std::unordered_map<std::string, GLint> uniformCache;
+	GLint getUniformLocation(const std::string& name) const;
+
 public:
 	unsigned int ID = 0;
 
 	Shader() = default;
-	Shader(string vertexPath, string fragmentPath);
+	Shader(const std::string& vertexPath, const std::string& fragmentPath);
 	~Shader();
 	Shader(const Shader&) = delete;
 	Shader& operator=(const Shader&) = delete;
 	Shader(Shader&& other) noexcept;
 	Shader& operator=(Shader&& other) noexcept;
 
-	void use();
-	void setBool(const string& name, bool value);
-	void setInt(const string& name, int value);
-	void setFloat(const string& name, float value);
-	void setMat4(const string& name, glm::mat4 value);
-	void setVec3(const string& name, glm::vec3 value);
+	void use() const;
+	void setBool(const std::string& name, bool value) const;
+	void setInt(const std::string& name, int value) const;
+	void setFloat(const std::string& name, float value) const;
+	void setMat4(const std::string& name, const glm::mat4& value) const;
+	void setVec3(const std::string& name, const glm::vec3& value) const;
 };
